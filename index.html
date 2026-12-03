@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>링크드인 챌린지</title>
+<meta name="description" content="주차별 LinkedIn 글 제출 현황">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 팀 챌린지 출석부. 담백하고 정확한 업무용 대시보드
+   IDEA: 사무실 벽에 붙인 출석 체크표(사람 × 주차). 칸마다 도장 하나
+   PICTURE: 참가자×주차 격자. 제출한 칸은 파란 체크, 놓친 칸은 붉은 표시, 이번 주는 점선
+   COLOUR and TYPE: LinkedIn 피드 바탕 #f4f2ee, 흰 패널, 파랑 #0a66c2, 놓침 #c8401a / IBM Plex Sans KR
+   LAYOUT: 제목과 버튼 → 숫자 4개 → 격자(월간 달력 전환) → 순위표 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#0f1318);--card:light-dark(#fff,#1a1f25);--ink:light-dark(#191919,#e8e9ea);--mute:light-dark(#5e5e5e,#a3a8ae);--line:light-dark(#dedad3,#2e353d);--blue:light-dark(#0a66c2,#5aa6f2);--miss:light-dark(#c8401a,#ff8d6b);--missbg:light-dark(#fbe9e2,#3a2219)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:20px;margin:0 0 12px}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+.sub{color:var(--mute);margin:8px 0 0}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--blue);background:transparent;color:var(--blue);font-weight:600;cursor:pointer}
+button.pri{background:var(--blue);color:light-dark(#fff,#0f1318)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent);outline-offset:2px}
+button[disabled]{opacity:.45;cursor:default}
+.note{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-top:16px}
+.note[hidden]{display:none}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font-size:clamp(26px,3vw,34px);line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mute);font-size:14px}
+.kpi small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:16px}
+.ph{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.ph h2{margin:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:22px;padding:3px}
+.seg button{border:0;min-height:38px;padding:0 16px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--blue);color:light-dark(#fff,#0f1318)}
+table{border-collapse:collapse;width:100%}
+.grid{width:auto;min-width:100%}
+.grid th,.grid td{padding:3px;text-align:center;white-space:nowrap}
+.grid thead th{font-size:13px;color:var(--mute);font-weight:500;line-height:1.25;padding-bottom:8px}
+.grid thead th b{display:block;color:var(--ink);font-size:14px}
+.grid .nm{position:sticky;left:0;background:var(--card);text-align:left;padding-right:12px;font-weight:600;z-index:1;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+.grid th.cur,.grid th.cur b{color:var(--blue)}
+.cell{width:56px;height:44px;border-radius:8px;border:1px solid transparent;padding:0;font-size:13px;font-weight:600;display:grid;place-items:center;color:var(--ink)}
+.cell.hit{background:var(--blue);color:light-dark(#fff,#0f1318);font-size:18px}.cell sup{font-size:11px;margin-left:1px}
+.cell.miss{background:var(--missbg);color:var(--miss)}
+.cell.now{border:2px dashed color-mix(in srgb,var(--blue) 60%,transparent);color:var(--blue);background:transparent}
+.cell.fut{background:color-mix(in srgb,var(--line) 45%,transparent);cursor:default}
+.tot{font-size:14px;color:var(--mute);padding-left:10px!important;text-align:right!important;font-variant-numeric:tabular-nums}
+.tot b{color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:12px;align-items:center}
+.legend i{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:5px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .dh{font-size:13px;color:var(--mute);text-align:center;padding:4px 0}
+.day{min-height:92px;border:1px solid var(--line);border-radius:8px;padding:5px;font-size:13px}
+.day.out{opacity:.4}.day.today{border:2px solid var(--blue)}
+.day .dn{color:var(--mute);font-weight:600}
+.chip{display:block;width:100%;text-align:left;border:0;border-radius:6px;background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--ink);font-size:13px;font-weight:500;min-height:26px;padding:2px 6px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb th,.lb td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lb th{font-size:13px;color:var(--mute);font-weight:500}
+.lb td:nth-child(2),.lb th:nth-child(2){text-align:left;white-space:normal}
+.bar{display:inline-block;height:6px;border-radius:3px;background:var(--blue);vertical-align:middle;margin-right:8px}
+.empty{color:var(--mute);padding:28px 8px;text-align:center}
+dialog{border:0;border-radius:14px;padding:0;width:min(520px,94vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0005}
+dialog::backdrop{background:#0006}
+.dlg{padding:22px}
+.dlg h2{margin-bottom:14px}
+label{display:block;font-size:14px;font-weight:600;margin-top:12px}
+input,select{display:block;width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:5px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.err{color:var(--miss);font-size:14px;min-height:20px;margin:10px 0 0}
+.foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.foot .l{margin-right:auto}
+.plist{list-style:none;padding:0;margin:0}
+.plist li{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.plist a{color:var(--blue);font-weight:600;overflow-wrap:anywhere;flex:1 1 100%}
+.plist .st{color:var(--mute);font-size:14px}
+.plist button{min-height:36px;padding:0 12px;font-size:14px}
+.data-note{font-size:13px;color:var(--mute);margin-top:14px}
+@media(max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.day{min-height:64px}.chip{font-size:12px;padding:2px 4px}.cell{width:48px}}
+@media(prefers-reduced-motion:no-preference){.cell.hit{animation:pop .35s ease-out both}@keyframes pop{from{transform:scale(.7);opacity:0}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="band">
+  <div class="top">
+    <div><h1 id="title">링크드인 챌린지</h1><p class="sub" id="period">불러오는 중…</p></div>
+    <button class="pri" id="addBtn" data-act="add" disabled>글 링크 제출</button>
+  </div>
+  <div class="note" id="status" hidden></div>
+  <div class="kpis" id="kpis"></div>
+
+  <section class="panel">
+    <div class="ph"><h2 id="gridTitle">주차별 참여 현황</h2>
+      <div class="seg" role="group" aria-label="보기"><button data-view="week" aria-pressed="true">주차별</button><button data-view="month" aria-pressed="false">월간 달력</button></div>
+    </div>
+    <div id="board"></div>
+  </section>
+
+  <section class="panel">
+    <h2>참가자별 기록</h2>
+    <div class="scroll"><table class="lb stack"><thead><tr><th>순위</th><th>이름</th><th>참여 주</th><th>참여율</th><th>연속</th><th>제출한 글</th></tr></thead><tbody id="lb"></tbody></table></div>
+    <p class="data-note">그 주 안에 게시한 LinkedIn 글 링크를 하나 이상 제출하면 참여로 기록됩니다. 게시일은 링크 속 글 번호에서 자동으로 읽고, 제출한 날이 아니라 글을 올린 날이 속한 주로 기록합니다. 잘못 제출한 글은 제출한 기기에서 바로 지울 수 있고, 그 밖의 수정은 운영자에게 알려 주세요.</p>
+  </section>
+</div>
+
+<dialog id="dPost"><form class="dlg" id="fPost" novalidate>
+  <h2>글 링크 제출</h2>
+  <label for="fpM">이름</label><select id="fpM" required></select>
+  <label for="fpU">LinkedIn 글 링크</label><input id="fpU" type="url" inputmode="url" placeholder="https://www.linkedin.com/posts/..." autocomplete="off" required>
+  <p class="hint" id="fpW"></p>
+  <div id="fpDw" hidden><label for="fpD">게시일</label><input id="fpD" type="date"></div>
+  <p class="err" id="fpE"></p>
+  <div class="foot"><button type="button" data-close>취소</button><button class="pri" type="submit" id="fpS">제출</button></div>
+</form></dialog>
+
+<dialog id="dCell"><div class="dlg"><h2 id="dcTitle"></h2><ul class="plist" id="dcList"></ul><p class="err" id="dcE"></p>
+  <div class="foot"><button type="button" class="l" id="dcAdd">이 주에 글 제출</button><button type="button" data-close>닫기</button></div></div></dialog>
+
+<script>
+{
+const SB='https://mescucznvqfxfthbjndx.supabase.co/rest/v1/';
+const KEY='sb_publishable_W3IxsWj6vL_zicfRakP1XA_9Be-NFrr';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
+const mon=d=>addD(d,-((d.getDay()+6)%7));
+const md=d=>`${d.getMonth()+1}.${d.getDate()}`;
+const okUrl=u=>/^https:\/\/([a-z0-9-]+\.)*linkedin\.com\//i.test(String(u||''));
+const DAYS=['월','화','수','목','금','토','일'];
+const wd=ds=>['일','월','화','수','목','금','토'][parse(ds).getDay()];
+/* LinkedIn 글 번호(activity/share/ugcPost 뒤 19자리)의 앞 41비트는 게시 시각(ms). 서버도 같은 계산으로 다시 확인함 */
+const kst=ms=>{const d=new Date(ms+9*36e5);return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`};
+const postDay=u=>{const m=String(u||'').match(/(?:activity|share|ugcPost)(?::|-|%3A)(\d{15,19})/i);if(!m)return null;const ms=Number(BigInt(m[1])>>22n);return ms<Date.UTC(2010,0,1)||ms>Date.now()+864e5?null:kst(ms)};
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+let view='week',month=null,loaded=false;
+let cfg={title:'링크드인 챌린지',start:ymd(mon(today())),weeks:8,members:[]};
+let posts=[];
+
+const weekOf=ds=>Math.floor(Math.round((parse(ds)-parse(cfg.start))/864e5)/7)+1;
+const wStart=w=>addD(parse(cfg.start),(w-1)*7);
+const curW=()=>weekOf(ymd(today()));
+const mName=id=>(cfg.members.find(m=>m.id===id)||{}).n||'(명단 밖)';
+
+async function api(path,opt={}){
+  const r=await fetch(SB+path,{...opt,headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',...(opt.headers||{})}});
+  if(!r.ok){let b={};try{b=await r.json()}catch{}throw {status:r.status,code:b.code,msg:b.message}}
+  return r.status===204||r.headers.get('content-length')==='0'?null:r.json();
+}
+async function load(){
+  try{
+    const [c,m,p]=await Promise.all([api('challenge_config?select=title,start_date,weeks&id=eq.1'),api('challenge_members?select=id,name&active=eq.true&order=sort,name'),api('challenge_posts?select=id,member_id,url,post_date,date_source&order=post_date')]);
+    if(c&&c[0])cfg={...cfg,title:c[0].title,start:c[0].start_date,weeks:c[0].weeks};
+    cfg.members=(m||[]).map(x=>({id:x.id,n:x.name}));
+    posts=(p||[]).map(x=>({id:x.id,m:x.member_id,url:x.url,d:x.post_date,src:x.date_source}));
+    loaded=true;status('');
+  }catch(e){status(loaded?'최신 기록을 불러오지 못했습니다. 화면의 내용이 최신이 아닐 수 있습니다.':'기록을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.')}
+  render();
+}
+function status(msg){const s=$('#status');s.hidden=!msg;s.textContent=msg||''}
+
+function index(){const by={};for(const p of posts){const k=p.m+'|'+weekOf(p.d);(by[k]=by[k]||[]).push(p)}return by}
+function stats(by){
+  const cw=curW(),W=cfg.weeks;
+  return cfg.members.map(m=>{
+    let wk=0,n=0;
+    for(let w=1;w<=W;w++){const a=by[m.id+'|'+w];if(a){wk++;n+=a.length}}
+    let s=0,w=Math.min(cw,W);if(w>=1&&!by[m.id+'|'+w])w--;
+    while(w>=1&&by[m.id+'|'+w]){s++;w--}
+    return {m,wk,n,s,el:Math.max(0,Math.min(cw,W))};
+  });
+}
+
+function render(){
+  $('#title').textContent=cfg.title||'링크드인 챌린지';document.title=cfg.title||'링크드인 챌린지';
+  const W=cfg.weeks,cw=curW(),st=parse(cfg.start),end=addD(wStart(W),6);
+  const when=cw<1?'시작 전':cw>W?'종료':`지금 ${cw}주차`;
+  $('#period').textContent=loaded?`${st.getFullYear()}.${md(st)} – ${end.getFullYear()}.${md(end)} · ${W}주 · 참가 ${cfg.members.length}명 · ${when}`:'불러오는 중…';
+  $('#addBtn').disabled=!loaded||!cfg.members.length;
+  const by=index(),S=stats(by),N=cfg.members.length;
+  kpis(by,S,cw,N);
+  $('#board').innerHTML=!loaded?'<p class="empty">불러오는 중…</p>':!N?'<p class="empty">아직 참가자가 없습니다.</p>':view==='week'?grid(by,cw):cal();
+  for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',b.dataset.view===view);
+  $('#gridTitle').textContent=view==='week'?'주차별 참여 현황':'월간 달력';
+  lb(S);
+}
+
+function kpis(by,S,cw,N){
+  const W=cfg.weeks,inW=cw>=1&&cw<=W;
+  const did=inW?cfg.members.filter(m=>by[m.id+'|'+cw]):[],not=inW?cfg.members.filter(m=>!by[m.id+'|'+cw]):[];
+  const done=Math.min(cw-1,W);
+  let hit=0;if(done>0)for(const m of cfg.members)for(let w=1;w<=done;w++)if(by[m.id+'|'+w])hit++;
+  let tp=0,wp=0;
+  for(const p of posts){if(!cfg.members.some(m=>m.id===p.m))continue;const w=weekOf(p.d);if(w<1||w>W)continue;tp++;if(w===cw)wp++}
+  const ms=Math.max(0,...S.map(x=>x.s)),top=S.filter(x=>ms&&x.s===ms).map(x=>esc(x.m.n));
+  const k=(lab,big,sm)=>`<div class="kpi"><span>${lab}</span><b>${big}</b><small>${sm}</small></div>`;
+  $('#kpis').innerHTML=
+    k(inW?`이번 주(${cw}주차) 참여`:'이번 주 참여',inW?`${did.length} / ${N}`:'—',inW?(not.length?'아직: '+not.map(m=>esc(m.n)).join(', '):'모두 참여했습니다'):'챌린지 기간이 아닙니다')+
+    k('지난 주까지 참여율',done>0&&N?Math.round(hit/(done*N)*100)+'%':'—',done>0?`${done}주 동안 ${hit}칸 / ${done*N}칸`:'끝난 주가 아직 없습니다')+
+    k('제출한 글',tp+'개',inW?`이번 주 +${wp}개`:'')+
+    k('가장 긴 연속 참여',ms?ms+'주':'—',top.length?top.join(', '):'아직 없습니다');
+}
+
+function grid(by,cw){
+  const W=cfg.weeks;
+  let h='<div class="scroll"><table class="grid"><thead><tr><th class="nm">참가자</th>';
+  for(let w=1;w<=W;w++)h+=`<th class="${w===cw?'cur':''}"><b>${w}주</b>${md(wStart(w))}</th>`;
+  h+='<th class="tot">참여</th><th class="tot">연속</th></tr></thead><tbody>';
+  for(const {m,wk,s,el} of stats(by)){
+    h+=`<tr><th class="nm" scope="row" title="${esc(m.n)}">${esc(m.n)}</th>`;
+    for(let w=1;w<=W;w++){
+      const a=by[m.id+'|'+w],lab=`${esc(m.n)} ${w}주차`,key=`${esc(m.id)}|${w}`;
+      if(a)h+=`<td><button class="cell hit" data-cell="${key}" aria-label="${lab}: 참여, 글 ${a.length}개" title="글 ${a.length}개">✓${a.length>1?'<sup>'+a.length+'</sup>':''}</button></td>`;
+      else if(w<cw)h+=`<td><button class="cell miss" data-cell="${key}" aria-label="${lab}: 미참여">✕</button></td>`;
+      else if(w===cw)h+=`<td><button class="cell now" data-cell="${key}" aria-label="${lab}: 아직, 제출하기">+</button></td>`;
+      else h+=`<td><span class="cell fut" aria-label="${lab}: 예정"></span></td>`;
+    }
+    h+=`<td class="tot"><b>${wk}</b>/${el}</td><td class="tot">${s?s+'주':'—'}</td></tr>`;
+  }
+  return h+`</tbody></table></div><div class="legend"><span><i style="background:var(--blue)"></i>참여(작은 숫자는 그 주에 올린 글 수)</span><span><i style="background:var(--missbg);border:1px solid var(--miss)"></i>미참여</span><span><i style="border:2px dashed var(--blue)"></i>이번 주 아직</span><span>칸을 누르면 글을 보거나 제출합니다</span></div>`;
+}
+
+function cal(){
+  if(!month){const t=today(),s=parse(cfg.start),e=addD(wStart(cfg.weeks),6),b=t<s?s:t>e?e:t;month=new Date(b.getFullYear(),b.getMonth(),1)}
+  const first=mon(month),t=ymd(today()),byD={};
+  for(const p of posts)(byD[p.d]=byD[p.d]||[]).push(p);
+  let h=`<div class="ph"><button data-mon="-1" aria-label="이전 달">‹</button><b>${month.getFullYear()}년 ${month.getMonth()+1}월</b><button data-mon="1" aria-label="다음 달">›</button></div><div class="cal">`+DAYS.map(d=>`<div class="dh">${d}</div>`).join('');
+  for(let i=0;i<42;i++){
+    const d=addD(first,i),ds=ymd(d),w=weekOf(ds),inC=w>=1&&w<=cfg.weeks;
+    if(i===35&&d.getMonth()!==month.getMonth())break;
+    const a=(byD[ds]||[]).filter(p=>cfg.members.some(m=>m.id===p.m));
+    h+=`<div class="day ${d.getMonth()!==month.getMonth()||!inC?'out':''} ${ds===t?'today':''}"><span class="dn">${d.getDate()}${d.getDay()===1&&inC?` · ${w}주`:''}</span>`+
+      a.map(p=>`<button class="chip" data-cell="${esc(p.m)}|${w}" title="${esc(mName(p.m))} · ${w}주차">${esc(mName(p.m))}</button>`).join('')+'</div>';
+  }
+  return h+'</div>';
+}
+
+function lb(S){
+  const r=[...S].sort((a,b)=>b.wk-a.wk||b.s-a.s||b.n-a.n);let rank=0;
+  $('#lb').innerHTML=r.length?r.map((x,i)=>{if(!i||x.wk!==r[i-1].wk||x.s!==r[i-1].s)rank=i+1;const pc=x.el?Math.round(x.wk/x.el*100):0;
+    return `<tr><td>${rank}</td><td>${esc(x.m.n)}</td><td>${x.wk} / ${x.el}주</td><td><span class="bar" style="width:${Math.round(pc*.6)}px"></span>${x.el?pc+'%':'—'}</td><td>${x.s?x.s+'주':'—'}</td><td>${x.n}개</td></tr>`}).join(''):`<tr><td colspan="6" class="empty">${loaded?'참가자가 없습니다':'불러오는 중…'}</td></tr>`;
+}
+
+/* ---- 칸 상세 ---- */
+let cellKey=null;
+function openCell(key){
+  cellKey=key;const [m,w]=key.split('|'),W=+w;
+  const a=posts.filter(p=>p.m===m&&weekOf(p.d)===W).sort((x,y)=>x.d<y.d?-1:1);
+  if(!a.length&&W>=curW()){openPost(m);return}
+  const mine=ls.get('lic-tok',{});
+  $('#dcTitle').textContent=`${mName(m)} · ${W}주차 (${md(wStart(W))}–${md(addD(wStart(W),6))})`;
+  $('#dcList').innerHTML=a.length?a.map(p=>`<li>${okUrl(p.url)?`<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url)}</a>`:`<span>${esc(p.url)}</span>`}<span class="st">게시일 ${esc(p.d)} (${wd(p.d)}) · ${p.src==='link'?'링크에서 확인':'직접 입력'}</span>${mine[p.url]?`<button data-del="${esc(p.id)}" data-url="${esc(p.url)}">내 제출 취소</button>`:''}</li>`).join(''):'<li>이 주에 제출된 글이 없습니다.</li>';
+  $('#dcE').textContent='';
+  $('#dCell').showModal();
+}
+
+/* ---- 제출 ---- */
+function openPost(m){
+  $('#fpM').innerHTML=cfg.members.map(x=>`<option value="${esc(x.id)}">${esc(x.n)}</option>`).join('');
+  const last=ls.get('lic-m',null);
+  $('#fpM').value=m||(cfg.members.some(x=>x.id===last)?last:cfg.members[0].id);
+  $('#fpU').value='';$('#fpD').value=ymd(today());$('#fpE').textContent='';$('#fpS').disabled=false;wHint();
+  if($('#dCell').open)$('#dCell').close();
+  $('#dPost').showModal();
+}
+function postDate(){const u=$('#fpU').value.trim(),d=postDay(u);return d?{d,src:'link'}:{d:$('#fpD').value,src:'manual'}}
+function wHint(){
+  const u=$('#fpU').value.trim(),H=$('#fpW'),{d,src}=postDate();
+  $('#fpDw').hidden=!u||src==='link';
+  if(!u){H.textContent='링크를 붙여 넣으면 게시일을 링크에서 자동으로 읽습니다.';return}
+  const head=src==='link'?`게시일 ${d} (${wd(d)}) 확인`:'링크에서 게시일을 읽지 못했습니다(단축 링크 등). 아래에서 게시일을 골라 주세요.';
+  if(!d){H.textContent=head;return}
+  const w=weekOf(d);
+  H.textContent=head+' · '+(w>=1&&w<=cfg.weeks?`${w}주차 참여로 기록됩니다`:'챌린지 기간 밖에 올린 글입니다');
+}
+$('#fpD').addEventListener('input',wHint);$('#fpU').addEventListener('input',wHint);
+
+$('#fPost').addEventListener('submit',async e=>{
+  e.preventDefault();const E=$('#fpE'),B=$('#fpS');
+  const {d}=postDate(),m=$('#fpM').value,url=$('#fpU').value.trim();
+  if(!m)return E.textContent='이름을 고르세요.';
+  if(!okUrl(url))return E.textContent='https://www.linkedin.com/ 으로 시작하는 글 링크를 넣어 주세요.';
+  if(!d)return E.textContent='게시일을 고르세요.';
+  const w=weekOf(d);
+  if(w<1||w>cfg.weeks)return E.textContent=`이 글은 ${d}에 올라왔습니다. 챌린지 기간(${cfg.start} ~ ${ymd(addD(wStart(cfg.weeks),6))}) 안에 올린 글만 인정됩니다.`;
+  if(posts.some(p=>p.url===url))return E.textContent='이미 제출된 링크입니다.';
+  const token=crypto.randomUUID();
+  B.disabled=true;E.textContent='제출하는 중…';
+  try{
+    await api('challenge_posts',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({member_id:m,url,post_date:d,owner_token:token})});
+    const t=ls.get('lic-tok',{});t[url]=token;ls.set('lic-tok',t);ls.set('lic-m',m);
+    $('#dPost').close();await load();
+  }catch(x){
+    B.disabled=false;
+    E.textContent=x.code==='23505'?'이미 제출된 링크입니다.':x.code==='42501'?'챌린지 기간 밖에 올린 글이거나 명단에 없는 이름입니다.':x.code==='23514'?'LinkedIn 글 링크가 아닙니다.':'제출하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+  }
+});
+
+/* ---- 클릭 ---- */
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.hasAttribute('data-close'))return t.closest('dialog').close();
+  if(t.dataset.act==='add')return openPost(null);
+  if(t.dataset.view){view=t.dataset.view;return render()}
+  if(t.dataset.mon){month=new Date(month.getFullYear(),month.getMonth()+(+t.dataset.mon),1);return render()}
+  if(t.dataset.cell)return loaded&&openCell(t.dataset.cell);
+  if(t.dataset.del){
+    if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='한 번 더 누르면 취소';return}
+    const toks=ls.get('lic-tok',{}),url=t.dataset.url;
+    try{
+      const ok=await api('rpc/challenge_delete_own',{method:'POST',body:JSON.stringify({p_id:t.dataset.del,p_token:toks[url]})});
+      delete toks[url];ls.set('lic-tok',toks);
+      if(!ok){$('#dcE').textContent='이미 지워졌거나 이 기기에서 제출한 글이 아닙니다.';return}
+      $('#dCell').close();await load();
+    }catch{$('#dcE').textContent='취소하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'}
+  }
+});
+$('#dcAdd').addEventListener('click',()=>openPost(cellKey.split('|')[0]));
+
+render();load();
+setInterval(()=>{if(!document.hidden&&!$('#dPost').open)load()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+}
+</script>
+</body>
+</html>
