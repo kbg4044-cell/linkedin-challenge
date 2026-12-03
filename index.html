@@ -77,6 +77,18 @@ input,select{display:block;width:100%;font:inherit;font-size:16px;min-height:44p
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .up{color:var(--blue);font-weight:600}.down{color:var(--miss);font-weight:600}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;align-items:start}
+.gc{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--bg)}
+.gc h3{margin:0 0 10px;font-size:17px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.gc h3 small{font-size:12px;font-weight:500;color:var(--mute)}
+.mets{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.met{border-radius:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line)}
+.met>span{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.met b{display:block;font-size:clamp(26px,3.4vw,32px);line-height:1.15;font-variant-numeric:tabular-nums;margin-top:2px}
+.met small{display:block;font-size:13px;color:var(--mute);margin-top:4px;font-variant-numeric:tabular-nums;line-height:1.4}
+.met small b{display:inline;font-size:13px;margin:0}
+.met .na{color:var(--mute);font-size:20px}
+.ar{font-style:normal;font-size:.55em;vertical-align:.18em;margin-right:4px}
 .foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
 .foot .l{margin-right:auto}
 .plist{list-style:none;padding:0;margin:0}
@@ -110,8 +122,8 @@ input,select{display:block;width:100%;font:inherit;font-size:16px;min-height:44p
   <section class="panel">
     <h2>링크드인 숫자 변화</h2>
     <p class="data-note" id="gNote" style="margin:0 0 12px"></p>
-    <div class="scroll"><table class="lb stack"><thead><tr><th>이름</th><th>프로필 조회자</th><th>변화</th><th>게시물 노출수</th><th>변화</th><th>마지막 입력</th></tr></thead><tbody id="gt"></tbody></table></div>
-    <p class="data-note">각자 링크드인 홈이나 내 프로필의 ‘분석’ 칸에 보이는 숫자를 직접 입력합니다. 시작할 때 한 번, 글 링크를 제출할 때마다 한 번. 링크드인이 일정 기간을 묶어 보여 주는 숫자라서 줄어들 수도 있습니다.</p>
+    <div class="gcards" id="gt"></div>
+    <p class="data-note">큰 숫자는 시작할 때보다 늘어난 만큼입니다(▲ 늘어남, ▼ 줄어듦). 각자 링크드인 홈이나 내 프로필의 ‘분석’ 칸에 보이는 숫자를 직접 입력합니다. 시작할 때 한 번, 글 링크를 제출할 때마다 한 번. 링크드인이 일정 기간을 묶어 보여 주는 숫자라서 줄어들 수도 있습니다.</p>
   </section>
 
   <section class="panel">
@@ -172,15 +184,32 @@ let posts=[],bases={};
 const num=n=>Number(n).toLocaleString('ko-KR');
 const cnt=v=>{const s=String(v).trim();return /^\d{1,9}$/.test(s)?Number(s):null};
 const dlt=(a,b)=>{if(a==null||b==null)return '<td>—</td>';const d=b-a;return `<td class="${d>0?'up':d<0?'down':''}">${d>0?'+':''}${num(d)}</td>`};
+const sgn=d=>d>0?`<i class="ar">▲</i>+${num(d)}`:d<0?`<i class="ar">▼</i>−${num(-d)}`:'변화 없음';
+const cls=d=>d>0?'up':d<0?'down':'';
+const subs=m=>posts.filter(p=>p.m===m&&p.pv!=null).sort((x,y)=>x.at<y.at?-1:1);
+/* 비교 기준: 시작 숫자, 없으면 첫 제출 */
+const ref=m=>{const b=bases[m];if(b)return {pv:b.pv,im:b.im,lab:'시작'};const f=subs(m)[0];return f?{pv:f.pv,im:f.im,lab:'첫 제출',first:f.id}:null};
+function met(lab,cur,r,prev,big){
+  if(cur==null)return `<div class="met"><span>${lab}</span><b class="na">입력 없음</b></div>`;
+  const line=[];
+  if(r&&big)line.push(`${r.lab} ${num(r.v)} → 지금 ${num(cur)}`);
+  if(r&&!big)line.push(`${r.lab}보다 <b class="${cls(cur-r.v)}">${sgn(cur-r.v)}</b> (${num(r.v)}에서)`);
+  if(prev!=null)line.push(`지난 제출보다 <b class="${cls(cur-prev)}">${sgn(cur-prev)}</b>`);
+  const head=big&&r?`<b class="${cls(cur-r.v)}">${sgn(cur-r.v)}</b>`:`<b>${num(cur)}</b>`;
+  return `<div class="met"><span>${lab}</span>${head}<small>${line.join('<br>')||'비교할 숫자가 아직 없습니다'}</small></div>`;
+}
 function growth(){
   const miss=cfg.members.filter(m=>!bases[m.id]);
   $('#gNote').textContent=!loaded?'':miss.length?`시작 숫자를 아직 입력하지 않은 사람: ${miss.map(m=>m.n).join(', ')}`:'모두 시작 숫자를 입력했습니다.';
   $('#baseBtn').disabled=!loaded||!miss.length;
   $('#gt').innerHTML=cfg.members.map(m=>{
-    const b=bases[m.id],last=posts.filter(p=>p.m===m.id&&p.pv!=null).sort((x,y)=>x.at<y.at?1:-1)[0];
-    const cur=last||null,pv=c=>c==null?'—':num(c);
-    return `<tr><td>${esc(m.n)}</td><td>${b?pv(b.pv):'—'} → ${cur?pv(cur.pv):'—'}</td>${dlt(b?.pv,cur?.pv)}<td>${b?pv(b.im):'—'} → ${cur?pv(cur.im):'—'}</td>${dlt(b?.im,cur?.im)}<td>${cur?esc(String(cur.at).slice(0,10)):b?esc(String(b.at).slice(0,10))+' (시작)':'—'}</td></tr>`;
-  }).join('')||`<tr><td colspan="6" class="empty">${loaded?'참가자가 없습니다':'불러오는 중…'}</td></tr>`;
+    const b=bases[m.id],L=subs(m.id),last=L[L.length-1],r=ref(m.id);
+    const cur=last||b,when=last?String(last.at).slice(5,10).replace('-','.')+' 마지막 입력':b?String(b.at).slice(5,10).replace('-','.')+' 시작 숫자만':'';
+    const onlyRef=!last||(r&&r.first===last.id);
+    const body=!cur?'<p class="hint" style="margin:0">아직 입력한 숫자가 없습니다.</p>':
+      `<div class="mets">${met('프로필 조회자',cur.pv,onlyRef?null:r&&{v:r.pv,lab:r.lab},null,true)}${met('게시물 노출수',cur.im,onlyRef?null:r&&{v:r.im,lab:r.lab},null,true)}</div>`;
+    return `<div class="gc"><h3>${esc(m.n)}<small>${esc(when)}</small></h3>${body}</div>`;
+  }).join('')||`<p class="empty">${loaded?'참가자가 없습니다':'불러오는 중…'}</p>`;
 }
 
 const weekOf=ds=>Math.floor(Math.round((parse(ds)-parse(cfg.start))/864e5)/7)+1;
@@ -289,6 +318,12 @@ function lb(S){
 }
 
 /* ---- 칸 상세 ---- */
+function statBox(p){
+  if(p.pv==null)return '';
+  const L=subs(p.m),i=L.findIndex(x=>x.id===p.id),prev=i>0?L[i-1]:null,r=ref(p.m);
+  const R=r&&r.first!==p.id?r:null;
+  return `<div class="mets">${met('프로필 조회자',p.pv,R&&{v:R.pv,lab:R.lab},prev&&prev.pv,true)}${met('게시물 노출수',p.im,R&&{v:R.im,lab:R.lab},prev&&prev.im,true)}</div>`;
+}
 let cellKey=null;
 function openCell(key){
   cellKey=key;const [m,w]=key.split('|'),W=+w;
@@ -296,7 +331,7 @@ function openCell(key){
   if(!a.length&&W>=curW()){openPost(m);return}
   const mine=ls.get('lic-tok',{});
   $('#dcTitle').textContent=`${mName(m)} · ${W}주차 (${md(wStart(W))}–${md(addD(wStart(W),6))})`;
-  $('#dcList').innerHTML=a.length?a.map(p=>`<li>${okUrl(p.url)?`<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url)}</a>`:`<span>${esc(p.url)}</span>`}<span class="st">게시일 ${esc(p.d)} (${wd(p.d)}) · ${p.src==='link'?'링크에서 확인':'직접 입력'}${p.pv!=null?` · 제출 때 프로필 조회자 ${num(p.pv)}, 게시물 노출수 ${num(p.im)}`:''}</span>${mine[p.url]?`<button data-del="${esc(p.id)}" data-url="${esc(p.url)}">내 제출 취소</button>`:''}</li>`).join(''):'<li>이 주에 제출된 글이 없습니다.</li>';
+  $('#dcList').innerHTML=a.length?a.map(p=>`<li>${okUrl(p.url)?`<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url)}</a>`:`<span>${esc(p.url)}</span>`}<span class="st">게시일 ${esc(p.d)} (${wd(p.d)}) · ${p.src==='link'?'링크에서 확인':'직접 입력'}</span>${statBox(p)}${mine[p.url]?`<button data-del="${esc(p.id)}" data-url="${esc(p.url)}">내 제출 취소</button>`:''}</li>`).join(''):'<li>이 주에 제출된 글이 없습니다.</li>';
   $('#dcE').textContent='';
   $('#dCell').showModal();
 }
