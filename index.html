@@ -132,7 +132,7 @@ input,select{display:block;width:100%;font:inherit;font-size:16px;min-height:44p
     <h2>링크드인 숫자 변화</h2>
     <p class="data-note" id="gNote" style="margin:0 0 12px"></p>
     <div class="gcards" id="gt"></div>
-    <p class="data-note">큰 숫자는 시작할 때보다 늘어난 만큼입니다(▲ 늘어남, ▼ 줄어듦). 각자 링크드인 홈이나 내 프로필의 ‘분석’ 칸에 보이는 숫자를 직접 입력합니다. 시작할 때 한 번, 글 링크를 제출할 때마다 한 번. 링크드인이 일정 기간을 묶어 보여 주는 숫자라서 줄어들 수도 있습니다.</p>
+    <p class="data-note">큰 숫자는 시작할 때보다 늘어난 만큼입니다(▲ 늘어남, ▼ 줄어듦). 각자 링크드인 홈이나 내 프로필의 ‘분석’ 칸에 보이는 숫자를 직접 입력합니다. 시작할 때 한 번, 그 뒤로는 글을 제출할 때 원하면 함께 적습니다. 링크드인이 일정 기간을 묶어 보여 주는 숫자라서 줄어들 수도 있습니다.</p>
   </section>
 
   <section class="panel">
@@ -149,8 +149,8 @@ input,select{display:block;width:100%;font:inherit;font-size:16px;min-height:44p
   <label for="fpU">LinkedIn 글 링크</label><input id="fpU" type="url" inputmode="url" placeholder="https://www.linkedin.com/posts/..." autocomplete="off" required>
   <p class="hint" id="fpW"></p>
   <div id="fpDw" hidden><label for="fpD">게시일</label><input id="fpD" type="date"></div>
-  <p class="hint" style="margin-top:16px">지금 링크드인 ‘분석’ 칸에 보이는 숫자를 그대로 적어 주세요.</p>
-  <div class="row2"><div><label for="fpPV">프로필 조회자</label><input id="fpPV" type="number" min="0" step="1" inputmode="numeric" required></div><div><label for="fpIM">게시물 노출수</label><input id="fpIM" type="number" min="0" step="1" inputmode="numeric" required></div></div>
+  <p class="hint" style="margin-top:16px">링크만 넣어도 한 편으로 셉니다. 숫자는 적고 싶을 때만 링크드인 ‘분석’ 칸에 보이는 그대로 적어 주세요.</p>
+  <div class="row2"><div><label for="fpPV">프로필 조회자 <span class="hint">(선택)</span></label><input id="fpPV" type="number" min="0" step="1" inputmode="numeric"></div><div><label for="fpIM">게시물 노출수 <span class="hint">(선택)</span></label><input id="fpIM" type="number" min="0" step="1" inputmode="numeric"></div></div>
   <p class="ok" id="fpOk" hidden></p>
   <p class="err" id="fpE"></p>
   <div class="foot"><button type="button" data-close id="fpC">취소</button><button class="pri" type="submit" id="fpS">제출</button></div>
@@ -381,8 +381,9 @@ $('#fPost').addEventListener('submit',async e=>{
   const w=weekOf(d);
   if(w<1||w>cfg.weeks)return E.textContent=`이 글은 ${d}에 올라왔습니다. 챌린지 기간(${cfg.start} ~ ${ymd(addD(wStart(cfg.weeks),6))}) 안에 올린 글만 인정됩니다.`;
   if(posts.some(p=>p.url===url))return E.textContent='이미 제출된 링크입니다.';
-  const pv=cnt($('#fpPV').value),im=cnt($('#fpIM').value);
-  if(pv==null||im==null)return E.textContent='프로필 조회자와 게시물 노출수를 숫자로 적어 주세요. 0이면 0을 적습니다.';
+  /* 숫자는 선택: 비워 두면 null로 저장하고 글은 그대로 센다 */
+  const rv=$('#fpPV').value.trim(),ri=$('#fpIM').value.trim(),pv=rv?cnt(rv):null,im=ri?cnt(ri):null;
+  if((rv&&pv==null)||(ri&&im==null))return E.textContent='숫자 칸에는 0 이상의 정수만 적을 수 있습니다. 모르면 비워 두세요.';
   const token=crypto.randomUUID();
   B.disabled=true;E.textContent='제출하는 중…';
   try{
