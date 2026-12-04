@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>링크드인 챌린지</title>
-<meta name="description" content="주차별 LinkedIn 글 제출 현황">
+<meta name="description" content="한 주 2편, 4주 8편 LinkedIn 글쓰기 현황">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -12,7 +12,8 @@
    IDEA: 사무실 벽에 붙인 출석 체크표(사람 × 주차). 칸마다 도장 하나
    PICTURE: 참가자×주차 격자. 제출한 칸은 파란 체크, 놓친 칸은 붉은 표시, 이번 주는 점선
    COLOUR and TYPE: LinkedIn 피드 바탕 #f4f2ee, 흰 패널, 파랑 #0a66c2, 놓침 #c8401a / IBM Plex Sans KR
-   LAYOUT: 제목과 버튼 → 숫자 4개 → 격자(월간 달력 전환) → 순위표 */
+   LAYOUT: 제목과 버튼 → 숫자 4개 → 격자(월간 달력 전환) → 순위표
+   GOAL: 한 주 per_week편(기본 2), 전체 per_week×weeks편. 하루 여러 편 모두 인정 */
 :root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#0f1318);--card:light-dark(#fff,#1a1f25);--ink:light-dark(#191919,#e8e9ea);--mute:light-dark(#5e5e5e,#a3a8ae);--line:light-dark(#dedad3,#2e353d);--blue:light-dark(#0a66c2,#5aa6f2);--miss:light-dark(#c8401a,#ff8d6b);--missbg:light-dark(#fbe9e2,#3a2219)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
@@ -49,6 +50,9 @@ table{border-collapse:collapse;width:100%}
 .cell{width:56px;height:44px;border-radius:8px;border:1px solid transparent;padding:0;font-size:13px;font-weight:600;display:grid;place-items:center;color:var(--ink)}
 .cell.hit{background:var(--blue);color:light-dark(#fff,#0f1318);font-size:18px}.cell sup{font-size:11px;margin-left:1px}
 .cell.miss{background:var(--missbg);color:var(--miss)}
+.cell.part{background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--blue);border-color:color-mix(in srgb,var(--blue) 40%,transparent);font-size:15px}
+.cell.part.now{border:2px dashed color-mix(in srgb,var(--blue) 60%,transparent)}
+.cell.hit.big{font-size:16px}
 .cell.now{border:2px dashed color-mix(in srgb,var(--blue) 60%,transparent);color:var(--blue);background:transparent}
 .cell.fut{background:color-mix(in srgb,var(--line) 45%,transparent);cursor:default}
 .tot{font-size:14px;color:var(--mute);padding-left:10px!important;text-align:right!important;font-variant-numeric:tabular-nums}
@@ -97,6 +101,10 @@ input,select{display:block;width:100%;font:inherit;font-size:16px;min-height:44p
 .plist .st{color:var(--mute);font-size:14px}
 .plist button{min-height:36px;padding:0 12px;font-size:14px}
 .data-note{font-size:13px;color:var(--mute);margin-top:14px}
+.ok{color:var(--blue);font-size:15px;font-weight:600;margin:12px 0 0;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--blue) 10%,transparent)}
+.ok[hidden]{display:none}
+.goal{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:16px;font-size:15px}
+.goal b{color:var(--blue)}
 @media(max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.day{min-height:64px}.chip{font-size:12px;padding:2px 4px}.cell{width:48px}}
 @media(prefers-reduced-motion:no-preference){.cell.hit{animation:pop .35s ease-out both}@keyframes pop{from{transform:scale(.7);opacity:0}}}
@@ -110,6 +118,7 @@ input,select{display:block;width:100%;font:inherit;font-size:16px;min-height:44p
     <div class="acts"><button id="baseBtn" data-act="base" disabled>시작 숫자 입력</button><button class="pri" id="addBtn" data-act="add" disabled>글 링크 제출</button></div>
   </div>
   <div class="note" id="status" hidden></div>
+  <p class="goal" id="goal"></p>
   <div class="kpis" id="kpis"></div>
 
   <section class="panel">
@@ -128,8 +137,9 @@ input,select{display:block;width:100%;font:inherit;font-size:16px;min-height:44p
 
   <section class="panel">
     <h2>참가자별 기록</h2>
-    <div class="scroll"><table class="lb stack"><thead><tr><th>순위</th><th>이름</th><th>참여 주</th><th>참여율</th><th>연속</th><th>제출한 글</th></tr></thead><tbody id="lb"></tbody></table></div>
-    <p class="data-note">그 주 안에 게시한 LinkedIn 글 링크를 하나 이상 제출하면 참여로 기록됩니다. 게시일은 링크 속 글 번호에서 자동으로 읽고, 제출한 날이 아니라 글을 올린 날이 속한 주로 기록합니다. 잘못 제출한 글은 제출한 기기에서 바로 지울 수 있고, 그 밖의 수정은 운영자에게 알려 주세요.</p>
+    <div class="scroll"><table class="lb stack"><thead><tr><th>순위</th><th>이름</th><th>쓴 글</th><th>남은 글</th><th>목표 채운 주</th><th>이번 주</th></tr></thead><tbody id="lb"></tbody></table></div>
+    <p class="data-note" id="lbNote"></p>
+    <p class="data-note">글 링크를 제출하면 한 편으로 셉니다. 하루에 여러 편을 올려도 모두 따로 셉니다(같은 링크만 두 번 안 됩니다). 게시일은 링크 속 글 번호에서 자동으로 읽고, 제출한 날이 아니라 글을 올린 날이 속한 주로 기록합니다. 잘못 제출한 글은 제출한 기기에서 바로 지울 수 있고, 그 밖의 수정은 운영자에게 알려 주세요.</p>
   </section>
 </div>
 
@@ -141,8 +151,9 @@ input,select{display:block;width:100%;font:inherit;font-size:16px;min-height:44p
   <div id="fpDw" hidden><label for="fpD">게시일</label><input id="fpD" type="date"></div>
   <p class="hint" style="margin-top:16px">지금 링크드인 ‘분석’ 칸에 보이는 숫자를 그대로 적어 주세요.</p>
   <div class="row2"><div><label for="fpPV">프로필 조회자</label><input id="fpPV" type="number" min="0" step="1" inputmode="numeric" required></div><div><label for="fpIM">게시물 노출수</label><input id="fpIM" type="number" min="0" step="1" inputmode="numeric" required></div></div>
+  <p class="ok" id="fpOk" hidden></p>
   <p class="err" id="fpE"></p>
-  <div class="foot"><button type="button" data-close>취소</button><button class="pri" type="submit" id="fpS">제출</button></div>
+  <div class="foot"><button type="button" data-close id="fpC">취소</button><button class="pri" type="submit" id="fpS">제출</button></div>
 </form></dialog>
 
 <dialog id="dBase"><form class="dlg" id="fBase" novalidate>
@@ -179,7 +190,8 @@ const postDay=u=>{const m=String(u||'').match(/(?:activity|share|ugcPost)(?::|-|
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
 let view='week',month=null,loaded=false;
-let cfg={title:'링크드인 챌린지',start:ymd(mon(today())),weeks:8,members:[]};
+let cfg={title:'링크드인 챌린지',start:ymd(mon(today())),weeks:4,per:2,members:[]};
+const total=()=>cfg.per*cfg.weeks;
 let posts=[],bases={};
 const num=n=>Number(n).toLocaleString('ko-KR');
 const cnt=v=>{const s=String(v).trim();return /^\d{1,9}$/.test(s)?Number(s):null};
@@ -224,8 +236,8 @@ async function api(path,opt={}){
 }
 async function load(){
   try{
-    const [c,m,p,b]=await Promise.all([api('challenge_config?select=title,start_date,weeks&id=eq.1'),api('challenge_members?select=id,name&active=eq.true&order=sort,name'),api('challenge_posts?select=id,member_id,url,post_date,date_source,profile_views,impressions,created_at&order=post_date'),api('challenge_baselines?select=member_id,profile_views,impressions,created_at')]);
-    if(c&&c[0])cfg={...cfg,title:c[0].title,start:c[0].start_date,weeks:c[0].weeks};
+    const [c,m,p,b]=await Promise.all([api('challenge_config?select=title,start_date,weeks,per_week&id=eq.1'),api('challenge_members?select=id,name&active=eq.true&order=sort,name'),api('challenge_posts?select=id,member_id,url,post_date,date_source,profile_views,impressions,created_at&order=post_date'),api('challenge_baselines?select=member_id,profile_views,impressions,created_at')]);
+    if(c&&c[0])cfg={...cfg,title:c[0].title,start:c[0].start_date,weeks:c[0].weeks,per:c[0].per_week||2};
     cfg.members=(m||[]).map(x=>({id:x.id,n:x.name}));
     posts=(p||[]).map(x=>({id:x.id,m:x.member_id,url:x.url,d:x.post_date,src:x.date_source,pv:x.profile_views,im:x.impressions,at:x.created_at}));
     bases={};for(const x of b||[])bases[x.member_id]={pv:x.profile_views,im:x.impressions,at:x.created_at};
@@ -236,14 +248,14 @@ async function load(){
 function status(msg){const s=$('#status');s.hidden=!msg;s.textContent=msg||''}
 
 function index(){const by={};for(const p of posts){const k=p.m+'|'+weekOf(p.d);(by[k]=by[k]||[]).push(p)}return by}
+/* n: 기간 안에 쓴 글 수, wk: 목표(per편)를 채운 주 수, now: 이번 주 글 수, el: 지금까지 시작된 주 수 */
 function stats(by){
-  const cw=curW(),W=cfg.weeks;
+  const cw=curW(),W=cfg.weeks,G=cfg.per;
   return cfg.members.map(m=>{
     let wk=0,n=0;
-    for(let w=1;w<=W;w++){const a=by[m.id+'|'+w];if(a){wk++;n+=a.length}}
-    let s=0,w=Math.min(cw,W);if(w>=1&&!by[m.id+'|'+w])w--;
-    while(w>=1&&by[m.id+'|'+w]){s++;w--}
-    return {m,wk,n,s,el:Math.max(0,Math.min(cw,W))};
+    for(let w=1;w<=W;w++){const c=(by[m.id+'|'+w]||[]).length;n+=c;if(c>=G)wk++}
+    const now=cw>=1&&cw<=W?(by[m.id+'|'+cw]||[]).length:0;
+    return {m,wk,n,now,el:Math.max(0,Math.min(cw,W))};
   });
 }
 
@@ -252,6 +264,7 @@ function render(){
   const W=cfg.weeks,cw=curW(),st=parse(cfg.start),end=addD(wStart(W),6);
   const when=cw<1?'시작 전':cw>W?'종료':`지금 ${cw}주차`;
   $('#period').textContent=loaded?`${st.getFullYear()}.${md(st)} – ${end.getFullYear()}.${md(end)} · ${W}주 · 참가 ${cfg.members.length}명 · ${when}`:'불러오는 중…';
+  $('#goal').innerHTML=`목표: 한 주에 <b>${cfg.per}편</b>, ${W}주 동안 최소 <b>${total()}편</b>. 하루에 여러 편 올려도 모두 셉니다. 많이 쓸수록 좋습니다.`;
   $('#addBtn').disabled=!loaded||!cfg.members.length;
   const by=index(),S=stats(by),N=cfg.members.length;
   kpis(by,S,cw,N);
@@ -262,38 +275,37 @@ function render(){
 }
 
 function kpis(by,S,cw,N){
-  const W=cfg.weeks,inW=cw>=1&&cw<=W;
-  const did=inW?cfg.members.filter(m=>by[m.id+'|'+cw]):[],not=inW?cfg.members.filter(m=>!by[m.id+'|'+cw]):[];
-  const done=Math.min(cw-1,W);
-  let hit=0;if(done>0)for(const m of cfg.members)for(let w=1;w<=done;w++)if(by[m.id+'|'+w])hit++;
-  let tp=0,wp=0;
-  for(const p of posts){if(!cfg.members.some(m=>m.id===p.m))continue;const w=weekOf(p.d);if(w<1||w>W)continue;tp++;if(w===cw)wp++}
-  const ms=Math.max(0,...S.map(x=>x.s)),top=S.filter(x=>ms&&x.s===ms).map(x=>esc(x.m.n));
+  const W=cfg.weeks,G=cfg.per,T=total(),inW=cw>=1&&cw<=W;
+  const did=S.filter(x=>x.now>=G),not=S.filter(x=>x.now<G);
+  const tp=S.reduce((a,x)=>a+x.n,0),wp=S.reduce((a,x)=>a+x.now,0);
+  const fin=S.filter(x=>x.n>=T);
+  const mx=Math.max(0,...S.map(x=>x.n)),top=S.filter(x=>mx&&x.n===mx).map(x=>esc(x.m.n));
   const k=(lab,big,sm)=>`<div class="kpi"><span>${lab}</span><b>${big}</b><small>${sm}</small></div>`;
   $('#kpis').innerHTML=
-    k(inW?`이번 주(${cw}주차) 참여`:'이번 주 참여',inW?`${did.length} / ${N}`:'—',inW?(not.length?'아직: '+not.map(m=>esc(m.n)).join(', '):'모두 참여했습니다'):'챌린지 기간이 아닙니다')+
-    k('지난 주까지 참여율',done>0&&N?Math.round(hit/(done*N)*100)+'%':'—',done>0?`${done}주 동안 ${hit}칸 / ${done*N}칸`:'끝난 주가 아직 없습니다')+
-    k('제출한 글',tp+'개',inW?`이번 주 +${wp}개`:'')+
-    k('가장 긴 연속 참여',ms?ms+'주':'—',top.length?top.join(', '):'아직 없습니다');
+    k(inW?`이번 주(${cw}주차) ${G}편 채운 사람`:`이번 주 ${G}편 채운 사람`,inW?`${did.length} / ${N}`:'—',inW?(not.length?'아직: '+not.map(x=>`${esc(x.m.n)} ${x.now}편`).join(', '):'모두 채웠습니다'):'챌린지 기간이 아닙니다')+
+    k('함께 쓴 글',tp+'편',`모두의 목표 ${N*T}편${inW?` · 이번 주 +${wp}편`:''}`)+
+    k(`${T}편 다 쓴 사람`,`${fin.length} / ${N}`,fin.length?fin.map(x=>esc(x.m.n)).join(', '):'아직 없습니다')+
+    k('가장 많이 쓴 사람',mx?mx+'편':'—',top.length?top.join(', '):'아직 없습니다');
 }
 
 function grid(by,cw){
-  const W=cfg.weeks;
+  const W=cfg.weeks,G=cfg.per,T=total();
   let h='<div class="scroll"><table class="grid"><thead><tr><th class="nm">참가자</th>';
   for(let w=1;w<=W;w++)h+=`<th class="${w===cw?'cur':''}"><b>${w}주</b>${md(wStart(w))}</th>`;
-  h+='<th class="tot">참여</th><th class="tot">연속</th></tr></thead><tbody>';
-  for(const {m,wk,s,el} of stats(by)){
+  h+=`<th class="tot">쓴 글</th><th class="tot">${G}편 채운 주</th></tr></thead><tbody>`;
+  for(const {m,wk,n,el} of stats(by)){
     h+=`<tr><th class="nm" scope="row" title="${esc(m.n)}">${esc(m.n)}</th>`;
     for(let w=1;w<=W;w++){
-      const a=by[m.id+'|'+w],lab=`${esc(m.n)} ${w}주차`,key=`${esc(m.id)}|${w}`;
-      if(a)h+=`<td><button class="cell hit" data-cell="${key}" aria-label="${lab}: 참여, 글 ${a.length}개" title="글 ${a.length}개">✓${a.length>1?'<sup>'+a.length+'</sup>':''}</button></td>`;
-      else if(w<cw)h+=`<td><button class="cell miss" data-cell="${key}" aria-label="${lab}: 미참여">✕</button></td>`;
+      const c=(by[m.id+'|'+w]||[]).length,lab=`${esc(m.n)} ${w}주차`,key=`${esc(m.id)}|${w}`;
+      if(c>=G)h+=`<td><button class="cell hit big" data-cell="${key}" aria-label="${lab}: ${c}편, 목표 채움" title="${c}편">✓ ${c}</button></td>`;
+      else if(c>0)h+=`<td><button class="cell part${w===cw?' now':''}" data-cell="${key}" aria-label="${lab}: ${c}편, 목표까지 ${G-c}편" title="${c}편 / ${G}편">${c}/${G}</button></td>`;
+      else if(w<cw)h+=`<td><button class="cell miss" data-cell="${key}" aria-label="${lab}: 0편">✕</button></td>`;
       else if(w===cw)h+=`<td><button class="cell now" data-cell="${key}" aria-label="${lab}: 아직, 제출하기">+</button></td>`;
       else h+=`<td><span class="cell fut" aria-label="${lab}: 예정"></span></td>`;
     }
-    h+=`<td class="tot"><b>${wk}</b>/${el}</td><td class="tot">${s?s+'주':'—'}</td></tr>`;
+    h+=`<td class="tot"><b>${n}</b>/${T}</td><td class="tot"><b>${wk}</b>/${el}</td></tr>`;
   }
-  return h+`</tbody></table></div><div class="legend"><span><i style="background:var(--blue)"></i>참여(작은 숫자는 그 주에 올린 글 수)</span><span><i style="background:var(--missbg);border:1px solid var(--miss)"></i>미참여</span><span><i style="border:2px dashed var(--blue)"></i>이번 주 아직</span><span>칸을 누르면 글을 보거나 제출합니다</span></div>`;
+  return h+`</tbody></table></div><div class="legend"><span><i style="background:var(--blue)"></i>${G}편 이상(숫자는 그 주에 쓴 글 수)</span><span><i style="background:color-mix(in srgb,var(--blue) 16%,transparent);border:1px solid var(--blue)"></i>1편, 목표까지 한 편 더</span><span><i style="background:var(--missbg);border:1px solid var(--miss)"></i>0편</span><span><i style="border:2px dashed var(--blue)"></i>이번 주</span><span>칸을 누르면 글을 보거나 제출합니다</span></div>`;
 }
 
 function cal(){
@@ -312,9 +324,11 @@ function cal(){
 }
 
 function lb(S){
-  const r=[...S].sort((a,b)=>b.wk-a.wk||b.s-a.s||b.n-a.n);let rank=0;
-  $('#lb').innerHTML=r.length?r.map((x,i)=>{if(!i||x.wk!==r[i-1].wk||x.s!==r[i-1].s)rank=i+1;const pc=x.el?Math.round(x.wk/x.el*100):0;
-    return `<tr><td>${rank}</td><td>${esc(x.m.n)}</td><td>${x.wk} / ${x.el}주</td><td><span class="bar" style="width:${Math.round(pc*.6)}px"></span>${x.el?pc+'%':'—'}</td><td>${x.s?x.s+'주':'—'}</td><td>${x.n}개</td></tr>`}).join(''):`<tr><td colspan="6" class="empty">${loaded?'참가자가 없습니다':'불러오는 중…'}</td></tr>`;
+  const T=total(),G=cfg.per,cw=curW(),inW=cw>=1&&cw<=cfg.weeks;
+  const r=[...S].sort((a,b)=>b.n-a.n||b.wk-a.wk);let rank=0;
+  $('#lb').innerHTML=r.length?r.map((x,i)=>{if(!i||x.n!==r[i-1].n||x.wk!==r[i-1].wk)rank=i+1;const pc=Math.min(100,Math.round(x.n/T*100)),left=Math.max(0,T-x.n);
+    return `<tr><td>${rank}</td><td>${esc(x.m.n)}</td><td><span class="bar" style="width:${Math.round(pc*.6)}px"></span><b>${x.n}</b> / ${T}편</td><td>${left?left+'편':'<span class="up">다 썼습니다</span>'}</td><td>${x.wk} / ${x.el}주</td><td>${inW?`<span class="${x.now>=G?'up':''}">${x.now} / ${G}편</span>`:'—'}</td></tr>`}).join(''):`<tr><td colspan="6" class="empty">${loaded?'참가자가 없습니다':'불러오는 중…'}</td></tr>`;
+  $('#lbNote').textContent=`쓴 글이 많은 순서입니다. 같으면 한 주 ${G}편을 채운 주가 많은 사람이 앞입니다. ${T}편을 넘겨도 계속 셉니다.`;
 }
 
 /* ---- 칸 상세 ---- */
@@ -330,7 +344,8 @@ function openCell(key){
   const a=posts.filter(p=>p.m===m&&weekOf(p.d)===W).sort((x,y)=>x.d<y.d?-1:1);
   if(!a.length&&W>=curW()){openPost(m);return}
   const mine=ls.get('lic-tok',{});
-  $('#dcTitle').textContent=`${mName(m)} · ${W}주차 (${md(wStart(W))}–${md(addD(wStart(W),6))})`;
+  $('#dcTitle').textContent=`${mName(m)} · ${W}주차 (${md(wStart(W))}–${md(addD(wStart(W),6))}) · ${a.length} / ${cfg.per}편`;
+  $('#dcAdd').textContent=a.length?'이 주에 한 편 더 제출':'이 주에 글 제출';
   $('#dcList').innerHTML=a.length?a.map(p=>`<li>${okUrl(p.url)?`<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url)}</a>`:`<span>${esc(p.url)}</span>`}<span class="st">게시일 ${esc(p.d)} (${wd(p.d)}) · ${p.src==='link'?'링크에서 확인':'직접 입력'}</span>${statBox(p)}${mine[p.url]?`<button data-del="${esc(p.id)}" data-url="${esc(p.url)}">내 제출 취소</button>`:''}</li>`).join(''):'<li>이 주에 제출된 글이 없습니다.</li>';
   $('#dcE').textContent='';
   $('#dCell').showModal();
@@ -341,7 +356,7 @@ function openPost(m){
   $('#fpM').innerHTML=cfg.members.map(x=>`<option value="${esc(x.id)}">${esc(x.n)}</option>`).join('');
   const last=ls.get('lic-m',null);
   $('#fpM').value=m||(cfg.members.some(x=>x.id===last)?last:cfg.members[0].id);
-  $('#fpU').value='';$('#fpPV').value='';$('#fpIM').value='';$('#fpD').value=ymd(today());$('#fpE').textContent='';$('#fpS').disabled=false;wHint();
+  $('#fpU').value='';$('#fpPV').value='';$('#fpIM').value='';$('#fpD').value=ymd(today());$('#fpE').textContent='';$('#fpS').disabled=false;$('#fpOk').hidden=true;$('#fpC').textContent='취소';$('#fpS').textContent='제출';wHint();
   if($('#dCell').open)$('#dCell').close();
   $('#dPost').showModal();
 }
@@ -373,7 +388,12 @@ $('#fPost').addEventListener('submit',async e=>{
   try{
     await api('challenge_posts',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({member_id:m,url,post_date:d,owner_token:token,profile_views:pv,impressions:im})});
     const t=ls.get('lic-tok',{});t[url]=token;ls.set('lic-tok',t);ls.set('lic-m',m);
-    $('#dPost').close();await load();
+    await load();
+    /* 창을 닫지 않고 다음 링크를 바로 받는다(하루 여러 편) */
+    const G=cfg.per,T=total(),c=posts.filter(p=>p.m===m&&weekOf(p.d)===w).length,n=posts.filter(p=>p.m===m&&weekOf(p.d)>=1&&weekOf(p.d)<=cfg.weeks).length;
+    const O=$('#fpOk');O.hidden=false;
+    O.textContent=`제출했습니다. ${mName(m)} · ${w}주차 ${c}편${c>=G?' (이번 주 목표 달성)':` (목표까지 ${G-c}편)`} · 전체 ${n} / ${T}편. 더 올린 글이 있으면 링크를 이어서 붙여 넣으세요.`;
+    $('#fpU').value='';E.textContent='';B.disabled=false;B.textContent='한 편 더 제출';$('#fpC').textContent='닫기';wHint();$('#fpU').focus();
   }catch(x){
     B.disabled=false;
     E.textContent=x.code==='23505'?'이미 제출된 링크입니다.':x.code==='42501'?'챌린지 기간 밖에 올린 글이거나 명단에 없는 이름입니다.':x.code==='23514'?'LinkedIn 글 링크가 아닙니다.':'제출하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.';
